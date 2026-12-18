@@ -1,0 +1,50 @@
+name: Plaza Ev İlanı Kontrolü
+
+on:
+  schedule:
+    # Her 5 dakikada bir 7/24 otomatik kontrol eder
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: plaza-ev-botu
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dosyaları al
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Yeni ilanları kontrol et
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AUTO_SUBSCRIBE: "true"
+          COUNTRY: "Nederland"
+          CITIES: "Eindhoven"
+          MAX_RENT: "1000"
+          STUDENT_ONLY: "false"
+          MAC_NOTIFY: "false"
+        run: python3 bot.py --once
+
+      - name: İlan ve abone listesini kaydet
+        run: |
+          for f in seen_ids.json subscribers.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: update bot state"
+            git push
+          fi
