@@ -699,9 +699,47 @@ def run_once(cfg: dict[str, Any]) -> int:
     return 0
 
 
+def run_loop(cfg: dict[str, Any], minutes: float = 5.0) -> int:
+    """Belirtilen dakika boyunca her 60 sn'de Plaza'yı, her 10 sn'de Telegram'ı kontrol eder."""
+    has_token = bool(cfg["telegram_token"])
+    duration_sec = max(30.0, minutes * 60.0)
+    plaza_interval = float(cfg["check_interval"])
+    end_time = time.monotonic() + duration_sec
+    next_plaza_check = 0.0
+
+    print(
+        f"⚡ Hızlı bulut döngüsü başladı ({minutes:g} dk | "
+        f"Plaza: {int(plaza_interval)} sn, Telegram /start: 10 sn)"
+    )
+
+    while True:
+        now_mono = time.monotonic()
+
+        if now_mono >= next_plaza_check:
+            try:
+                run_once(cfg)
+            except Exception as e:
+                print(f"[UYARI] Plaza kontrol hatası (tekrar denenecek): {e}")
+            next_plaza_check = time.monotonic() + plaza_interval
+        elif has_token:
+            try:
+                sync_subscribers(cfg)
+            except Exception as e:
+                print(f"[UYARI] Telegram abone kontrol hatası: {e}")
+
+        remaining = end_time - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(10.0, remaining))
+
+    print("Hızlı bulut döngüsü tamamlandı.")
+    return 0
+
+
 def main() -> int:
     cfg = get_config()
-    args = set(sys.argv[1:])
+    raw_args = sys.argv[1:]
+    args = set(raw_args)
 
     if "--setup" in args:
         return run_setup()
@@ -711,6 +749,15 @@ def main() -> int:
         return run_test(cfg)
     if "--once" in args:
         return run_once(cfg)
+    if "--loop" in args:
+        minutes = 5.0
+        idx = raw_args.index("--loop")
+        if idx + 1 < len(raw_args):
+            try:
+                minutes = float(raw_args[idx + 1])
+            except ValueError:
+                pass
+        return run_loop(cfg, minutes=minutes)
     return run_monitor(cfg)
 
 
