@@ -16,6 +16,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Dosyaları al
         uses: actions/checkout@v4
@@ -25,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Yeni ilanları kontrol et
+      - name: Yeni ilanları ve aboneleri kontrol et (5 dk boyunca her 60 sn)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -34,8 +35,9 @@ jobs:
           CITIES: "Eindhoven"
           MAX_RENT: "1000"
           STUDENT_ONLY: "false"
+          CHECK_INTERVAL: "60"
           MAC_NOTIFY: "false"
-        run: python3 bot.py --once
+        run: python3 bot.py --loop 5
 
       - name: İlan ve abone listesini kaydet
         run: |
