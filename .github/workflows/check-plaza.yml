@@ -33,7 +33,7 @@ jobs:
           AUTO_SUBSCRIBE: "true"
           COUNTRY: "Nederland"
           CITIES: "Eindhoven"
-          MAX_RENT: "1000"
+          MAX_RENT: "1500"
           STUDENT_ONLY: "false"
           CHECK_INTERVAL: "60"
           MAC_NOTIFY: "false"
